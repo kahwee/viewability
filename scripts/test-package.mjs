@@ -6,19 +6,30 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 
+const npmCommand = process.platform === 'win32' ? process.execPath : 'npm'
+const npmPrefix = process.platform === 'win32' ? [process.env.npm_execpath] : []
+
 const temporaryDirectory = await mkdtemp(join(tmpdir(), 'viewability-package-'))
 
 try {
-  execFileSync('npm', ['pack', '--ignore-scripts', '--pack-destination', temporaryDirectory], {
-    stdio: 'pipe',
-  })
+  execFileSync(
+    npmCommand,
+    [...npmPrefix, 'pack', '--ignore-scripts', '--pack-destination', temporaryDirectory],
+    {
+      stdio: 'pipe',
+    },
+  )
   const archive = (await readdir(temporaryDirectory)).find((file) => file.endsWith('.tgz'))
   assert.ok(archive, 'npm pack did not create an archive')
 
-  execFileSync('npm', ['install', '--ignore-scripts', join(temporaryDirectory, archive)], {
-    cwd: temporaryDirectory,
-    stdio: 'pipe',
-  })
+  execFileSync(
+    npmCommand,
+    [...npmPrefix, 'install', '--ignore-scripts', join(temporaryDirectory, archive)],
+    {
+      cwd: temporaryDirectory,
+      stdio: 'pipe',
+    },
+  )
 
   execFileSync(
     'node',
